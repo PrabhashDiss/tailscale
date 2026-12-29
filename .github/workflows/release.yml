@@ -1,0 +1,23 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: CGO_ENABLED=0 go build -trimpath -tags ts_omit_logtail -o dist/tsnet-proxy ./cmd/tsnet-proxy
+      - run: tar -czf tsnet-proxy-linux-x86_64.tar.gz -C dist tsnet-proxy
+      - run: gh release create "v0.0.$GITHUB_RUN_NUMBER" tsnet-proxy-linux-x86_64.tar.gz --target "$GITHUB_SHA" --title "v0.0.$GITHUB_RUN_NUMBER" --notes "Built from $GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
